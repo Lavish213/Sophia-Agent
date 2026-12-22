@@ -1,10 +1,14 @@
 from datetime import datetime
 
+import pytest
 import pytz
 
 from backend.compliance.compliance import ComplianceEngine, is_calling_hours
 from backend.lib import db
 from backend.lib.config import get_settings
+
+pytestmark = pytest.mark.usefixtures("allow_outbound")
+
 
 _PACIFIC = pytz.timezone("America/Los_Angeles")
 

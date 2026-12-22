@@ -1,5 +1,9 @@
+import pytest
+
 from backend.lib import db
 from dialer import worker
+
+pytestmark = pytest.mark.usefixtures("allow_outbound")
 
 
 def _lead(lead_id="lead-1"):

@@ -1,10 +1,13 @@
 from dataclasses import dataclass
 
+import pytest
 import signalwire.rest
 
 from backend.compliance.compliance import ComplianceEngine, ComplianceResult
 from backend.lib import db
 from backend.voice.outbound import place_outbound_call
+
+pytestmark = pytest.mark.usefixtures("allow_outbound")
 
 
 def _lead(**overrides):

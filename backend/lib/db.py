@@ -487,6 +487,23 @@ def is_on_dnc_list(phone: str) -> bool:
     return bool(response.data)
 
 
+def list_suppressed_phones(limit: int = 5000) -> list[str]:
+    client = get_client()
+    phones: list[str] = []
+    dnc = client.table("dnc_list").select("phone").limit(limit).execute()
+    phones.extend(row["phone"] for row in dnc.data or [] if row.get("phone"))
+    leads = (
+        client.table("leads")
+        .select("owner_phone, owner_phone_2")
+        .or_("opted_out.eq.true,dnc_blocked.eq.true")
+        .limit(limit)
+        .execute()
+    )
+    for row in leads.data or []:
+        phones.extend(phone for phone in (row.get("owner_phone"), row.get("owner_phone_2")) if phone)
+    return list(dict.fromkeys(phones))
+
+
 def add_to_dnc_list(phone: str, reason: str = "opt_out") -> None:
     client = get_client()
     client.table("dnc_list").upsert({"phone": phone, "reason": reason}, on_conflict="phone").execute()

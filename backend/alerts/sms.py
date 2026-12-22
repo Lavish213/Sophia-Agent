@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from loguru import logger
 
+from backend.compliance import shared_suppression
 from backend.compliance.compliance import ComplianceEngine
 from backend.lib import db
 from backend.lib.config import get_settings
@@ -57,6 +58,7 @@ def handle_inbound_sms(from_number: str, body: str) -> str:
     if not lead:
         if normalized in _STOP_KEYWORDS:
             db.add_to_dnc_list(from_number, "inbound STOP from unknown number")
+            shared_suppression.record_best_effort([from_number], "inbound_sms_stop")
             logger.info("inbound_sms_stop_from_unknown from={}", from_number)
             return "opted_out_unknown"
 
@@ -78,6 +80,7 @@ def handle_inbound_sms(from_number: str, body: str) -> str:
 
     if normalized in _STOP_KEYWORDS:
         db.update_lead_fields(lead["id"], {"opted_out": True})
+        shared_suppression.record_best_effort([from_number], "inbound_sms_stop")
         logger.info("sms_opt_out lead_id={} phone={}", lead["id"], from_number)
         return "opted_out"
 

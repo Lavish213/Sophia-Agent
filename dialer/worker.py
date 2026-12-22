@@ -4,6 +4,7 @@ import time
 
 from loguru import logger
 
+from backend.compliance import shared_suppression
 from backend.lib.config import get_settings
 from backend.lib.heartbeat import record_run
 from backend.voice.outbound import place_outbound_call
@@ -12,6 +13,7 @@ from dialer.concurrency import has_capacity
 _COMPLIANCE_SKIP_REASONS = {
     "outside_hours", "dnc_blocked", "opted_out",
     "dnc_list_match", "lead_not_found", "check_failed_blocking",
+    "shared_dnc_match", "outbound_disabled",
 }
 
 
@@ -30,6 +32,18 @@ def _run_once_inner() -> dict:
     logger.info("dialer_run_once_starting")
 
     results = {"attempted": 0, "placed": 0, "skipped_capacity": 0, "skipped_compliance": 0, "errors": 0}
+
+    if not get_settings().outbound_enabled:
+        logger.info("dialer_run_skipped reason=outbound_disabled")
+        results["skipped_reason"] = "outbound_disabled"
+        return results
+
+    try:
+        shared_suppression.sync_local_suppressions()
+    except Exception as e:
+        logger.error("dialer_run_skipped reason=shared_suppression_sync_failed error={}", str(e))
+        results["skipped_reason"] = "shared_suppression_sync_failed"
+        return results
 
     leads = _fetch_due_leads()
     logger.info("dialer_leads_due count={}", len(leads))

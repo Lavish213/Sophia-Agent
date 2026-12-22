@@ -1,9 +1,12 @@
 from datetime import datetime
 
+import pytest
 import pytz
 
 from backend.compliance.compliance import ComplianceEngine, is_calling_hours
 from backend.lib import db
+
+pytestmark = pytest.mark.usefixtures("allow_outbound")
 
 
 def _lead(**overrides):

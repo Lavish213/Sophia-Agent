@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     reddit_poll_interval_minutes: int = 30
     reddit_fetch_limit: int = 25
 
+    outbound_enabled: bool = False
+    shared_suppression_url: str = ""
+    shared_suppression_secret: str = ""
+
     intake_webhook_secret: str = ""
     intake_auto_call: bool = False
 

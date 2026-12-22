@@ -27,3 +27,16 @@ def legacy_webhook_unit_tests_use_explicit_auth_override():
     app.dependency_overrides[verify_signalwire_request] = lambda: None
     yield
     app.dependency_overrides.pop(verify_signalwire_request, None)
+
+
+@pytest.fixture
+def allow_outbound(monkeypatch):
+    from backend.compliance import shared_suppression
+    from backend.lib.config import get_settings
+
+    monkeypatch.setenv("OUTBOUND_ENABLED", "true")
+    get_settings.cache_clear()
+    monkeypatch.setattr(shared_suppression, "is_suppressed", lambda phones: False)
+    monkeypatch.setattr(shared_suppression, "sync_local_suppressions", lambda: 0)
+    yield
+    get_settings.cache_clear()

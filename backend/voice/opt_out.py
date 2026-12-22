@@ -5,6 +5,7 @@ from loguru import logger
 from pipecat.frames.frames import EndWorkerFrame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from backend.compliance import shared_suppression
 from backend.lib import db
 
 _STOP = re.compile(
@@ -30,6 +31,10 @@ async def persist_stop(call_context: dict) -> str:
     except Exception:
         persisted = False
         logger.exception("voice_opt_out_persistence_failed call_sid={}", call_context.get("call_sid"))
+    shared = bool(phone) and await asyncio.to_thread(
+        shared_suppression.record_best_effort, [phone], "verbal_stop_request"
+    )
+    persisted = persisted or shared
     if persisted:
         return "Understood. Your number has been removed from our contact list. Goodbye."
     logger.critical("voice_opt_out_requires_recovery call_sid={}", call_context.get("call_sid"))

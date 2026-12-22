@@ -5,6 +5,7 @@ from datetime import datetime
 
 from loguru import logger
 
+from backend.compliance import shared_suppression
 from backend.lib import db
 from backend.lib.config import get_settings
 
@@ -57,6 +58,10 @@ class ComplianceEngine:
                     logger.info("dnc_match lead_id={} phone={}", lead_id, phone)
                     return ComplianceResult(allowed=False, reason="dnc_list_match")
 
+            if shared_suppression.is_suppressed([lead.get("owner_phone"), lead.get("owner_phone_2")]):
+                logger.info("shared_dnc_match lead_id={}", lead_id)
+                return ComplianceResult(allowed=False, reason="shared_dnc_match")
+
             return ComplianceResult(allowed=True, reason="ok")
         except Exception as e:
             logger.exception("compliance_check_failed lead_id={} error={}", lead_id, str(e))
@@ -78,6 +83,10 @@ class ComplianceEngine:
                 if phone and db.is_on_dnc_list(phone):
                     logger.info("sms_dnc_match lead_id={} phone={}", lead_id, phone)
                     return ComplianceResult(allowed=False, reason="dnc_list_match")
+
+            if shared_suppression.is_suppressed([lead.get("owner_phone"), lead.get("owner_phone_2")]):
+                logger.info("sms_shared_dnc_match lead_id={}", lead_id)
+                return ComplianceResult(allowed=False, reason="shared_dnc_match")
 
             return ComplianceResult(allowed=True, reason="ok")
         except Exception as e:

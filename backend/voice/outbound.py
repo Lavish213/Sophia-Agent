@@ -8,6 +8,10 @@ from backend.lib.config import get_settings
 
 
 def place_outbound_call(lead_id: str) -> dict:
+    if not get_settings().outbound_enabled:
+        logger.info("outbound_call_blocked lead_id={} reason=outbound_disabled", lead_id)
+        return {"success": False, "reason": "outbound_disabled"}
+
     lead = db.get_lead_with_property(lead_id)
     if not lead:
         return {"success": False, "reason": "lead_not_found"}
